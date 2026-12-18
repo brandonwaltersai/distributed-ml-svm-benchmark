@@ -26,7 +26,7 @@ That is the core result: **the best model depends on the operational objective, 
 This repository is a cleaned, reusable implementation derived from the methodology of the original experiment. It is **not** presented as the untouched course submission.
 
 - `src/data_prep.py` — shared dataset loading, target validation, and train/test splitting
-- `src/sklearn_svm.py` — RBF SVM pipeline with imputation, scaling, one-hot encoding, optional grid search, and threshold evaluation
+- `src/sklearn_svm.py` — RBF SVM pipeline with imputation, scaling, one-hot encoding and a selectable linear or RBF estimator
 - `src/spark_svm.py` — Spark MLlib LinearSVC pipeline with numeric/categorical preprocessing
 - `src/metrics.py` — consistent evaluation helpers
 - `docs/results.md` — verified historical results and engineering interpretation
@@ -68,9 +68,31 @@ python -m src.spark_svm --data /path/to/data.csv --target IsBadBuy
 
 Exact historical metrics in `docs/results.md` come from the original graduate experiment and should not be expected to reproduce without the same source dataset, split, environment, and tuning choices.
 
+## Current benchmark protocol
+
+```bash
+python -m src.benchmark --data /path/to/data.csv --target IsBadBuy --repetitions 3
+# Without Java/PySpark:
+python -m src.benchmark --data /path/to/data.csv --skip-spark
+```
+
+All paths receive the same deterministic stratified row partition, explicitly
+map positive class to 1, use balanced training weights, and compute identical
+binary precision/recall/F1 from confusion counts. Each run writes dataset and
+split hashes, timings, environment/library versions, and per-repeat metrics.
+Fit timings include preprocessing; Spark prediction additionally includes
+aggregating its distributed confusion counts. These are not identical latency
+measurements.
+
+The linear comparison is between different implementations, not a strict
+solver-equivalence or strong-scaling test: preprocessing, regularization and
+optimization remain different. Spark currently runs in local mode using a
+driver-side pandas split; multi-node ingestion and controlled scaling are future
+work. The historic course numbers have not been rerun under this protocol.
+
 ## Engineering takeaways
 
-1. **Distributed training can radically reduce wall-clock time**, but the fastest model may not meet the business objective.
+1. **Runtime is an empirical question**, and the fastest model may not meet the business objective. Different model families confound attribution to distribution.
 2. **Imbalanced classification requires metrics beyond accuracy.** Balanced accuracy, recall, and F1 changed the interpretation of the result.
 3. **Thresholds and model family matter.** The nonlinear RBF model captured minority cases much better, at significant compute cost.
 4. **Infrastructure context matters.** Spark is attractive when scale and parallelism dominate; a nonlinear single-node model can still be preferable when minority-class capture is more important than throughput.

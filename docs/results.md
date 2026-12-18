@@ -50,7 +50,7 @@ Best reported result:
 
 The models optimized different operational properties.
 
-**Spark LinearSVC** was approximately 14× faster and produced much higher raw accuracy. That makes it attractive when throughput, distributed execution, and scale are primary constraints. However, minority-class recall was low, so the strong accuracy number masked weak positive-case capture.
+**Spark LinearSVC** took approximately 1/14 of the RBF runtime in these historical experiments and produced much higher raw accuracy. That makes it attractive when throughput, distributed execution, and scale are primary constraints. However, minority-class recall was low, so the strong accuracy number masked weak positive-case capture.
 
 **RBF SVC** was much slower and had lower raw accuracy, but it materially improved minority-class recall and balanced accuracy. In a workflow where missing positive cases is costly, that trade can be justified.
 
@@ -59,3 +59,6 @@ The main lesson is therefore not "Spark wins" or "RBF wins." It is that **model 
 ## Reproducibility note
 
 The original course dataset and instructor materials are not included in this repository. Exact reproduction of these historical values requires the same source data, split, environment, preprocessing, hyperparameters, and threshold choices used in the original run. The code in `src/` is a portfolio refactor of that methodology for use with a compatible user-supplied dataset.
+
+## Current protocol
+The public benchmark now uses one stratified split, balanced weights, positive label 1, consistent binary metrics and recorded timings. The historical figures above remain separate; differences in algorithm, preprocessing, and execution environment prevent attributing the elapsed-time ratio to distributed computing alone. New results require a fresh run.
